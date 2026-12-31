@@ -31,15 +31,45 @@ jobs:
       - name: Install Playwright Chromium
         run: python -m playwright install --with-deps chromium
 
-      - name: Unit tests and coverage (app.rules >= 95%)
-        run: python -m pytest tests/unit --cov=app.rules --cov-branch --cov-report=term-missing --cov-fail-under=95
+      - name: Determine version
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_name }}" = "main" ]; then
+            echo "VER=v1" >> "$GITHUB_ENV"
+          else
+            echo "VER=v2" >> "$GITHUB_ENV"
+          fi
 
-      - name: API tests
-        run: python -m pytest tests/api
+      - name: Run tests (unit, API, UI), coverage and mutants
+        shell: bash
+        run: |
+          mkdir -p "reports/$VER"
+          set +e
+          python -m pytest tests/unit --junitxml="reports/$VER/unit.xml" --cov=app.rules --cov-branch --cov-report=term-missing --cov-fail-under=95
+          R_UNIT=$?
+          python -m pytest tests/api --junitxml="reports/$VER/api.xml"
+          R_API=$?
+          python -m pytest tests/ui --junitxml="reports/$VER/ui.xml"
+          R_UI=$?
+          python -m utils.mutants
+          R_MUT=$?
+          set -e
 
-      - name: UI tests (Playwright)
-        run: python -m pytest tests/ui
+          echo "Exit codes -> unit:$R_UNIT api:$R_API ui:$R_UI mutants:$R_MUT"
+          if [ "$R_UNIT" -ne 0 ] || [ "$R_API" -ne 0 ] || [ "$R_UI" -ne 0 ] || [ "$R_MUT" -ne 0 ]; then
+            exit 1
+          fi
 
-      - name: Mutation testing
-        run: python -m utils.mutants
-        
+      - name: Write RTM summary to GitHub Summary
+        if: always()
+        shell: bash
+        run: |
+          TARGET="${VER:-v2}"
+          echo "## Kết quả kiểm thử EduLend ($TARGET)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          python -m utils.report "$TARGET" || true
+          if [ -f "reports/$TARGET/summary.md" ]; then
+            cat "reports/$TARGET/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Không tìm thấy file reports/$TARGET/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          
