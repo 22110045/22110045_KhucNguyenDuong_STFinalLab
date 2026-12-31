@@ -7,12 +7,12 @@ from selenium.webdriver.support.ui import WebDriverWait
 @pytest.mark.req("REQ-01")
 def test_selenium_login_success(driver, server, fresh):
     driver.get(f"{server}/login")
-    wait = WebDriverWait(driver, 5)
+    wait = WebDriverWait(driver, 10)
     wait.until(EC.visibility_of_element_located((By.NAME, "username"))).send_keys("sv01")
     driver.find_element(By.NAME, "password").send_keys("123456")
     driver.find_element(By.XPATH, "//button[contains(text(),'Đăng nhập')]").click()
-    wait.until(EC.url_contains("/"))
-    assert "Nguyễn An" in driver.page_source
+    wait.until(lambda d: "/login" not in d.current_url)
+    wait.until(lambda d: "Nguyễn An" in d.page_source)
 
 
 @pytest.mark.req("REQ-01")

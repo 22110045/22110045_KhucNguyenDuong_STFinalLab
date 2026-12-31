@@ -73,3 +73,4 @@ jobs:
           else
             echo "Không tìm thấy file reports/$TARGET/summary.md" >> "$GITHUB_STEP_SUMMARY"
           
+          fi
