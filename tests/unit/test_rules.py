@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 
 from app import rules
+from app.rules import MAX_FILE_BYTES, parse_date, photo_error
 from app.service import AppError, LoanService, Mailer, MemoryRepo
 
 TODAY = date(2026, 12, 28)
@@ -157,3 +158,23 @@ def test_mail_error_does_not_break_approve():
     svc.create(AN, valid_payload())
     loan = svc.review(1, "approve", "an@edu.test")
     assert loan["status"] == "APPROVED"
+
+
+# --- Bổ sung cho coverage app.rules đạt 100% ---
+@pytest.mark.req("REQ-04")
+@pytest.mark.parametrize("raw", ["not-a-date", "2026-13-40", None])
+def test_parse_date_invalid(raw):
+    assert parse_date(raw) is None
+
+
+@pytest.mark.req("REQ-11")
+@pytest.mark.parametrize("name,content,expected", [
+    ("card.jpg", b"\xff\xd8\xff" + b"0" * 10, None),
+    ("CARD.JPEG", b"\xff\xd8\xff" + b"0" * (MAX_FILE_BYTES - 3), None),
+    ("card.PNG", b"\x89PNG" + b"0" * 10, None),
+    ("fake.jpg", b"not-a-jpg", "Ảnh thẻ phải là file JPG hoặc PNG"),
+    ("note.txt", b"\xff\xd8\xff" + b"0" * 10, "Ảnh thẻ phải là file JPG hoặc PNG"),
+    ("big.jpg", b"\xff\xd8\xff" + b"0" * (MAX_FILE_BYTES - 2), "Ảnh tối đa 2 MB"),
+])
+def test_photo_error(name, content, expected):
+    assert photo_error(name, content) == expected

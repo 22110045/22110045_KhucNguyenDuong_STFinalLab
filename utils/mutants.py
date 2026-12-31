@@ -12,7 +12,30 @@ from config.settings import ROOT
 
 MUTANTS = [  # (tên, file trong app/, đoạn code gốc, đoạn code bị làm hỏng)
     ("M1 mượn được 4 thiết bị một phiếu", "rules.py", "MAX_QUANTITY = 3", "MAX_QUANTITY = 4"),
-    # TODO: thêm ít nhất 4 mutant nữa
+    (
+        "M2 bỏ trần phí trả trễ 500.000đ (DEF-01)",
+        "rules.py",
+        "return min(late_days * LATE_PRICE[level] * quantity, MAX_LATE_FEE)",
+        "return late_days * LATE_PRICE[level] * quantity",
+    ),
+    (
+        "M3 tìm kiếm phân biệt hoa thường (DEF-02)",
+        "rules.py",
+        "return keyword.strip().lower() in name.lower()",
+        "return keyword.strip() in name",
+    ),
+    (
+        "M4 câu lạc bộ không được giảm 50% tiền cọc",
+        "rules.py",
+        "return amount // 2 if is_club else amount",
+        "return amount",
+    ),
+    (
+        "M5 cho phép duyệt lại phiếu đã APPROVED",
+        "rules.py",
+        '("APPROVED", "handover"): "BORROWED",',
+        '("APPROVED", "handover"): "BORROWED",\n    ("APPROVED", "approve"): "APPROVED",',
+    ),
 ]
 
 
