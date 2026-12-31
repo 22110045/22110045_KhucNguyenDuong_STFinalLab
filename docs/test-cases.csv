@@ -1,0 +1,34 @@
+ID,REQ,Technique,Precondition,Steps_Data,Expected,Layer
+TC-01,REQ-01,EP,Tài khoản sv01 hợp lệ,POST /api/login với username=sv01 và password đúng,200; trả về username/name/role/club và cookie session,API
+TC-02,REQ-01,EP,Tài khoản sv01 hợp lệ,POST /api/login với sai mật khẩu,401; không cấp cookie session,API
+TC-03,REQ-01,EP,Không yêu cầu đăng nhập,POST /api/login thiếu username hoặc password,422; thông báo lỗi thiếu dữ liệu,API
+TC-04,REQ-01,BVA,Tài khoản sv03 chưa bị khóa,Đăng nhập sai 3 lần liên tiếp rồi lần 4 nhập đúng mật khẩu,Lần 1-3 trả 401; lần 4 trả 423 (tài khoản tạm khóa),API
+TC-05,REQ-01,State,Đã đăng nhập sv01 có session,Gọi POST /api/logout rồi dùng lại cookie cũ gọi GET /api/loans,Logout trả 200; request dùng cookie cũ trả 401,API
+TC-06,REQ-02,EP,Không cần đăng nhập,GET /api/items?q=  laptop  ,200; trả về Laptop Dell (không phân biệt hoa thường và trim khoảng trắng),API
+TC-07,REQ-02,EP,Không cần đăng nhập,GET /api/items?category=AUDIO&available=1,200; chỉ trả về thiết bị nhóm AUDIO còn hàng và đang cho mượn,API
+TC-08,REQ-02,EP,Không cần đăng nhập,GET /api/items?category=INVALID,422; fields có lỗi category,API
+TC-09,REQ-02,EP,Mở trang chủ EduLend,Kiểm tra thẻ Máy ảnh (hết hàng) và Micro cài áo (ngừng cho mượn); bấm link Quy định,Không có link Mượn trên thiết bị hết/ngừng; link Quy định mở tab mới,UI
+TC-10,REQ-03,EP,Không cần đăng nhập,GET /api/items/1,200; trả về chi tiết Laptop Dell với available=5,API
+TC-11,REQ-03,EP,Không cần đăng nhập,GET /api/items/999,404; không tìm thấy thiết bị,API
+TC-12,REQ-04,BVA,Ngày hôm nay là D,Gọi loan_errors với date = D-1 / D / D+7 / D+8,Lỗi / Hợp lệ / Hợp lệ / Lỗi,Unit
+TC-13,REQ-04,BVA,Hôm nay là D,Gọi loan_errors với quantity = 0 / 1 / 3 / 4,Lỗi / Hợp lệ / Hợp lệ / Lỗi,Unit
+TC-14,REQ-04,BVA,Hôm nay là D,Gọi loan_errors với days = 0 / 1 / 14 / 15,Lỗi / Hợp lệ / Hợp lệ / Lỗi,Unit
+TC-15,REQ-04,BVA,Hôm nay là D,Gọi loan_errors với purpose dài 9 / 10 / 200 / 201 ký tự,Lỗi / Hợp lệ / Hợp lệ / Lỗi,Unit
+TC-16,REQ-04,EP,Đăng nhập sv01,POST /api/loans với item_id=7 (Micro cài áo ngừng cho mượn),409; thiết bị ngừng cho mượn,API
+TC-17,REQ-04,Error guessing,Đăng nhập sv01,POST /api/loans với quantity=4 và days=15,422; fields báo đủ cả 2 lỗi quantity và days,API
+TC-18,REQ-05,Decision Table,Hàm deposit(),level=HIGH; quantity=2; is_club=False / True,1.000.000 đ / 500.000 đ,Unit
+TC-19,REQ-05,Decision Table,Hàm deposit(),level=NORMAL; quantity=1; is_club=False / True,100.000 đ / 50.000 đ,Unit
+TC-20,REQ-05,Decision Table,Hàm late_fee(),level=HIGH; quantity=2; late_days=2; is_club=False / True,120.000 đ / 60.000 đ,Unit
+TC-21,REQ-05,Decision Table,Hàm late_fee(),level=HIGH; quantity=2; late_days=1; is_club=True,0 đ (miễn ngày trễ đầu tiên),Unit
+TC-22,REQ-05,Decision Table,Hàm late_fee(),level=HIGH; quantity=3; late_days=10; is_club=False,500.000 đ (chạm trần tối đa của cả phiếu),Unit
+TC-23,REQ-05,BVA,Hàm late_fee(),late_days = 0 hoặc -2 (đúng hạn / sớm),0 đ,Unit
+TC-24,REQ-06,EP,Loa kéo (id=6) stock=1,sv01 mượn 1 Loa kéo rồi sv02 mượn tiếp 1 Loa kéo,sv01 nhận 201; sv02 nhận 409 (không đủ thiết bị),API
+TC-25,REQ-06,State,sv01 mượn 1 Loa kéo,staff từ chối (reject) phiếu đó; kiểm tra GET /api/items/6,Phiếu REJECTED không giữ thiết bị; available quay về 1,API
+TC-26,REQ-07,BVA,sv01 đang giữ 2 thiết bị,sv01 gửi phiếu mới mượn thêm 1 thiết bị (tổng 3),201; được phép mượn đúng tối đa 3 thiết bị,API
+TC-27,REQ-07,BVA,sv01 đang giữ 3 thiết bị,sv01 gửi phiếu mới mượn thêm 1 thiết bị (tổng 4),409; vượt quá giới hạn 3 thiết bị,API
+TC-28,REQ-08,State Transition,Đủ 6 trạng thái × 5 hành động (30 tổ hợp),Chạy next_status(status; action) cho mọi cặp,6 chuyển đổi hợp lệ trả trạng thái mới; 24 cặp sai trả None (409),Unit
+TC-29,REQ-08,EP,sv01 có phiếu REQUESTED trên UI,Bấm Hủy phiếu ở trang /loans,Hiện hộp thoại confirm xác nhận trước khi hủy,UI
+TC-30,REQ-09,EP,sv01 tạo phiếu thành công,sv02 gọi GET /api/loans/{id} và POST /api/loans/{id}/cancel,Cả hai request trả về 403,API
+TC-31,REQ-10,EP,Mock(spec=Mailer) trong LoanService,Duyệt/từ chối thành công; thao tác 409; giao; nhận lại,Chỉ duyệt/từ chối gọi send() đúng 1 lần; các trường hợp khác không gọi,Unit
+TC-32,REQ-11,EP,Đăng nhập sv01 mượn Laptop (HIGH),Gửi thiếu photo / file giả đuôi .jpg / file > 2MB,422; fields có lỗi trường photo,API
+TC-33,REQ-12,EP,Không hoặc đã đăng nhập,Gửi JSON hỏng / body là array / method sai; đo thời gian POST /api/loans,Luôn trả 4xx (không 5xx/traceback) dạng JSON; tạo phiếu < 500 ms,API
